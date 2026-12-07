@@ -1,6 +1,6 @@
 # NEXUS STOCK 360
 
-[![CI](https://github.com/cindia17/nexus-stock-360/actions/workflows/ci.yml/badge.svg)](https://github.com/cindia17/nexus-stock-360/actions/workflows/ci.yml)
+[![CI](https://github.com/maldonadocindia524-ai/nexus-stock-360/actions/workflows/ci.yml/badge.svg)](https://github.com/maldonadocindia524-ai/nexus-stock-360/actions/workflows/ci.yml)
 
 Sistema omnicanal de inventario y punto de venta (POS) con modo offline para una tienda de instrumentos musicales (empresa simulada). Proyecto de titulación individual desarrollado con Scrum.
 
