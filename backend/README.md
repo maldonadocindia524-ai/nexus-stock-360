@@ -15,6 +15,21 @@ Requiere PostgreSQL encendido (`docker compose up -d` en la raíz del proyecto).
 
 Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el código.
 
+## Inicio de sesión (HU-01)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `POST /api/auth/login` | Público | Email y contraseña → token de acceso (15 min) y cookie de renovación |
+| `POST /api/auth/renovar` | Cookie | Token de acceso nuevo; rota la cookie |
+| `POST /api/auth/cerrar-sesion` | Cookie | Revoca la sesión |
+| `GET /api/auth/yo` | Autenticado | Datos del usuario del token |
+| `GET /api/usuarios` | ADMINISTRADOR | Lista de cuentas |
+
+Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.
+
+- En desarrollo, las cuentas `admin@`, `supervisor@`, `vendedor@`, `bodega@` y `cliente@nexusstock.test` usan la contraseña `Nexus2026!`.
+- En producción la variable `JWT_SECRETO` (32 o más caracteres aleatorios) es obligatoria; ver `.env.example`.
+
 ## Pruebas
 
 ```bash
@@ -25,7 +40,7 @@ Las pruebas de integración levantan su propio PostgreSQL 17 temporal con Testco
 
 ## Base de datos
 
-- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V7`).
+- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V8`).
 - Datos de prueba: `src/main/resources/db/datos-prueba`, solo en el perfil `dev` (perfil por defecto en desarrollo).
 - Documentación del modelo: [`documentos/modelo-datos.docx`](../documentos/modelo-datos.docx).
 
@@ -36,6 +51,8 @@ Un paquete por módulo del negocio (no por capa técnica), para que cada módulo
 ```
 cl.nexusstock.backend
 ├── estado/        verificación de la API (Sprint 0)
+├── seguridad/     inicio de sesión, tokens y roles      (Sprint 2)
+├── auditoria/     registro de acciones relevantes       (Sprint 2)
 ├── catalogo/      productos, categorías y marcas        (Sprint 2)
 ├── inventario/    saldos, movimientos y transferencias  (Sprint 3)
 ├── venta/         POS, pedidos y pagos simulados        (Sprints 4-5)

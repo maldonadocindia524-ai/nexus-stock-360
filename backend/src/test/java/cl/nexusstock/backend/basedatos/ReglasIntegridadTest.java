@@ -27,8 +27,8 @@ import cl.nexusstock.backend.TestcontainersConfiguration;
 @Transactional
 class ReglasIntegridadTest {
 
-    private static final int TABLAS_DEL_MODELO = 23;
-    private static final int MIGRACIONES_DEL_ESQUEMA = 7;
+    private static final int TABLAS_DEL_MODELO = 24; // 23 del informe (13.3) + token_renovacion (HU-01)
+    private static final int MIGRACIONES_DEL_ESQUEMA = 8;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -48,7 +48,7 @@ class ReglasIntegridadTest {
         }
 
         @Test
-        void crea_las_23_tablas_del_modelo() {
+        void crea_todas_las_tablas_del_modelo() {
             Integer tablas = jdbc.queryForObject("""
                     select count(*) from information_schema.tables
                     where table_schema = 'public' and table_type = 'BASE TABLE'

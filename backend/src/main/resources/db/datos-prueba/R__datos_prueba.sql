@@ -12,8 +12,8 @@ VALUES ('ADMINISTRADOR'), ('SUPERVISOR'), ('VENDEDOR'), ('BODEGUERO'), ('CLIENTE
 ON CONFLICT (nombre) DO NOTHING;
 
 -- Usuarios de demostración ----------------------------------------------------
--- password_hash = '!' significa «sin contraseña habilitada». Las credenciales
--- reales se crean con el inicio de sesión del Sprint 2 (HU-01).
+-- password_hash = '!' significa «sin contraseña habilitada». Más abajo se asigna
+-- la contraseña de demostración a las cuentas de personas (HU-01).
 INSERT INTO usuario (nombre, email, password_hash, rol_id)
 SELECT datos.nombre, datos.email, '!', rol.rol_id
 FROM (VALUES
@@ -26,6 +26,14 @@ FROM (VALUES
      ) AS datos (nombre, email, rol)
 JOIN rol ON rol.nombre = datos.rol
 WHERE NOT EXISTS (SELECT 1 FROM usuario u WHERE lower(u.email) = lower(datos.email));
+
+-- Contraseña de demostración «Nexus2026!» (hash BCrypt, costo 12), solo en desarrollo.
+-- La cuenta SISTEMA no tiene contraseña: es un servicio, no una persona.
+UPDATE usuario
+SET password_hash = '{bcrypt}$2a$12$1T7cKRQExlrbpIJQ1WoBU.z26xfk02chD0CNKG1jQ6Wk9pV9D0432'
+WHERE password_hash = '!'
+  AND lower(email) IN ('admin@nexusstock.test', 'supervisor@nexusstock.test', 'vendedor@nexusstock.test',
+                       'bodega@nexusstock.test', 'cliente@nexusstock.test');
 
 -- Catálogo --------------------------------------------------------------------
 INSERT INTO categoria (nombre)
