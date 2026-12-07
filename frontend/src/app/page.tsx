@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { EstadoSistema, EstadoSistemaCargando } from "@/components/EstadoSistema";
@@ -17,6 +18,12 @@ export default function Inicio() {
         <p className="mt-3 max-w-2xl text-slate-600">
           Inventario omnicanal y punto de venta con continuidad operacional sin conexión.
         </p>
+        <Link
+          href="/ingresar"
+          className="mt-6 inline-block rounded-lg bg-[#12304A] px-5 py-2.5 font-semibold text-white hover:bg-[#1b4467] focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2"
+        >
+          Iniciar sesión
+        </Link>
       </header>
 
       <section aria-labelledby="titulo-estado" className="mt-10">
