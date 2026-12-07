@@ -28,7 +28,7 @@ import cl.nexusstock.backend.TestcontainersConfiguration;
 class ReglasIntegridadTest {
 
     private static final int TABLAS_DEL_MODELO = 24; // 23 del informe (13.3) + token_renovacion (HU-01)
-    private static final int MIGRACIONES_DEL_ESQUEMA = 8;
+    private static final int MIGRACIONES_DEL_ESQUEMA = 9;
 
     @Autowired
     private JdbcTemplate jdbc;
