@@ -10,11 +10,12 @@ Evidencia del trabajo con Scrum y documentación técnica de NEXUS STOCK 360. Lo
 | [`bitacora.docx`](bitacora.docx) | Bitácora diaria (Daily Scrum) |
 | [`sprints/`](sprints/) | Registro de cada sprint: planificación, tareas, revisión, retrospectiva y métricas |
 | [`evidencias/`](evidencias/) | Capturas, respuestas de la API y resultados de pruebas por sprint |
+| [`api/openapi.json`](api/openapi.json) | Contrato OpenAPI de la API (HE-03); se abre en Swagger UI o en editor.swagger.io |
 
 ## Sprints
 
 | Sprint | Objetivo | Estado |
 |---|---|---|
-| [Sprint 0](sprints/sprint-00.docx) | Preparación del entorno | Terminado (pendiente validación del docente guía) |
-| [Sprint 1](sprints/sprint-01.docx) | Modelo de datos y base | Terminado (pendiente revisión del docente guía, hito H2) |
-| [Sprint 2](sprints/sprint-02.docx) | API segura y catálogo | En curso (HU-01 y HU-02 implementadas) |
+| [Sprint 0](sprints/sprint-00.docx) | Preparación del entorno | Terminado |
+| [Sprint 1](sprints/sprint-01.docx) | Modelo de datos y base | Terminado (hito H2 validado con las pruebas del esquema; sin revisión docente) |
+| [Sprint 2](sprints/sprint-02.docx) | API segura y catálogo | En curso (HU-01, HU-02 y HE-03 implementadas) |

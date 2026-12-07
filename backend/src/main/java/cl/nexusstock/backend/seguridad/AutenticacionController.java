@@ -22,6 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import cl.nexusstock.backend.seguridad.AutenticacionService.ResultadoIngreso;
 import cl.nexusstock.backend.seguridad.AutenticacionService.SesionEmitida;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -33,6 +39,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Autenticación", description = "Inicio de sesión, renovación del token y cierre de sesión (HU-01).")
 public class AutenticacionController {
 
     static final String COOKIE_RENOVACION = "nexus_renovacion";
@@ -49,6 +56,15 @@ public class AutenticacionController {
         this.reloj = reloj;
     }
 
+    @Operation(summary = "Iniciar sesión",
+            description = "Devuelve el token de acceso (15 min) y deja el token de renovación en la cookie HttpOnly "
+                    + "nexus_renovacion. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "200", description = "Sesión iniciada",
+            content = @Content(schema = @Schema(implementation = SesionResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Email o contraseña con formato inválido", content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "401", description = "Credenciales inválidas (mismo mensaje si el email no existe)", content = @Content(mediaType = "application/problem+json"))
+    @ApiResponse(responseCode = "423", description = "Cuenta bloqueada temporalmente", content = @Content(mediaType = "application/problem+json"))
     @PostMapping("/login")
     public ResponseEntity<?> iniciarSesion(@Valid @RequestBody LoginRequest solicitud, HttpServletRequest peticion) {
         ResultadoIngreso resultado = autenticacion.iniciarSesion(
@@ -66,6 +82,13 @@ public class AutenticacionController {
         };
     }
 
+    @Operation(summary = "Renovar el token de acceso",
+            description = "Usa la cookie nexus_renovacion y la rota (un solo uso). Reutilizar una cookie ya usada "
+                    + "revoca toda la sesión. No extiende el turno de 8 horas.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "200", description = "Nuevo token de acceso",
+            content = @Content(schema = @Schema(implementation = SesionResponse.class)))
+    @ApiResponse(responseCode = "401", description = "Sesión vencida, revocada o sin cookie", content = @Content(mediaType = "application/problem+json"))
     @PostMapping("/renovar")
     public ResponseEntity<?> renovar(@CookieValue(name = COOKIE_RENOVACION, required = false) String token,
             HttpServletRequest peticion) {
@@ -77,6 +100,9 @@ public class AutenticacionController {
                                 "Tu sesión terminó. Inicia sesión de nuevo.", "sesion-vencida")));
     }
 
+    @Operation(summary = "Cerrar sesión", description = "Revoca la sesión de la cookie y la borra del navegador.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "204", description = "Sesión cerrada")
     @PostMapping("/cerrar-sesion")
     public ResponseEntity<Void> cerrarSesion(@CookieValue(name = COOKIE_RENOVACION, required = false) String token,
             HttpServletRequest peticion) {
@@ -85,6 +111,7 @@ public class AutenticacionController {
     }
 
     /** Datos del usuario dueño del token de acceso. */
+    @Operation(summary = "Usuario de la sesión actual")
     @GetMapping("/yo")
     public UsuarioResponse usuarioActual(@AuthenticationPrincipal Jwt token) {
         return UsuarioResponse.desde(token);

@@ -55,6 +55,8 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/estado", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/renovar", "/api/auth/cerrar-sesion").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // Documentación de la API: solo existe con el perfil dev (springdoc.*.enabled).
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         // Escrituras del catálogo: el rol se revisa antes de leer los datos enviados
                         // (además del @PreAuthorize de cada endpoint).
                         .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias", "/api/marcas").hasRole("ADMINISTRADOR")
