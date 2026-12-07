@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { NOMBRE_ROL, useSesion, type Rol, type Usuario } from "@/lib/sesion";
 
-type Modulo = { nombre: string; descripcion: string; sprint: string };
+type Modulo = { nombre: string; descripcion: string; sprint: string; href?: string };
+
+const CATALOGO_CONSULTA: Modulo = { nombre: "Catálogo", descripcion: "Consulta de productos, categorías y marcas.", sprint: "Sprint 2", href: "/panel/catalogo" };
 
 /**
  * Funciones disponibles para cada rol (informe, sección 7). Se muestran como
@@ -13,23 +16,26 @@ type Modulo = { nombre: string; descripcion: string; sprint: string };
  */
 const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
   ADMINISTRADOR: [
-    { nombre: "Catálogo", descripcion: "Productos, categorías y marcas.", sprint: "Sprint 2" },
+    { nombre: "Catálogo", descripcion: "Crea, edita y desactiva productos, categorías y marcas.", sprint: "Sprint 2", href: "/panel/catalogo" },
     { nombre: "Inventario", descripcion: "Saldos, movimientos y transferencias.", sprint: "Sprint 3" },
     { nombre: "Reportes", descripcion: "Ventas del día y stock por ubicación.", sprint: "Sprint 4" },
     { nombre: "Auditoría", descripcion: "Operaciones críticas y diferencias.", sprint: "Sprint 6" },
     { nombre: "Cupos offline", descripcion: "Contingencia por dispositivo y producto.", sprint: "Sprint 7" },
   ],
   SUPERVISOR: [
+    CATALOGO_CONSULTA,
     { nombre: "Inventario", descripcion: "Saldos y movimientos por ubicación.", sprint: "Sprint 3" },
     { nombre: "Reportes", descripcion: "Ventas e inventario.", sprint: "Sprint 4" },
     { nombre: "Auditoría", descripcion: "Operaciones críticas y diferencias.", sprint: "Sprint 6" },
     { nombre: "Conflictos de sincronización", descripcion: "Revisión y cierre de contingencia.", sprint: "Sprint 9" },
   ],
   VENDEDOR: [
+    CATALOGO_CONSULTA,
     { nombre: "Punto de venta", descripcion: "Ventas en el mesón con comprobante interno.", sprint: "Sprint 4" },
     { nombre: "Consulta de stock", descripcion: "Disponibilidad por ubicación.", sprint: "Sprint 3" },
   ],
   BODEGUERO: [
+    CATALOGO_CONSULTA,
     { nombre: "Recepciones y ajustes", descripcion: "Entradas, salidas y ajustes con motivo.", sprint: "Sprint 3" },
     { nombre: "Transferencias", descripcion: "De bodega a tienda.", sprint: "Sprint 3" },
   ],
@@ -91,10 +97,23 @@ export function Panel() {
         </h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {MODULOS_POR_ROL[usuario.rol].map((modulo) => (
-            <li key={modulo.nombre} className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="font-semibold text-slate-800">{modulo.nombre}</h3>
-              <p className="mt-1 text-sm text-slate-600">{modulo.descripcion}</p>
-              <p className="mt-3 text-xs font-medium text-slate-500">En desarrollo · {modulo.sprint}</p>
+            <li key={modulo.nombre}>
+              {modulo.href ? (
+                <Link
+                  href={modulo.href}
+                  className="block h-full rounded-xl border border-teal-300 bg-white p-5 hover:border-teal-600 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <h3 className="font-semibold text-teal-800">{modulo.nombre} →</h3>
+                  <p className="mt-1 text-sm text-slate-600">{modulo.descripcion}</p>
+                  <p className="mt-3 text-xs font-medium text-emerald-700">Disponible · {modulo.sprint}</p>
+                </Link>
+              ) : (
+                <div className="h-full rounded-xl border border-slate-200 bg-white p-5">
+                  <h3 className="font-semibold text-slate-800">{modulo.nombre}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{modulo.descripcion}</p>
+                  <p className="mt-3 text-xs font-medium text-slate-500">En desarrollo · {modulo.sprint}</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>

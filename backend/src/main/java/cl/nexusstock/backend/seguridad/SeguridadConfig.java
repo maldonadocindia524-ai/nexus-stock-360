@@ -55,6 +55,10 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/estado", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/renovar", "/api/auth/cerrar-sesion").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // Escrituras del catálogo: el rol se revisa antes de leer los datos enviados
+                        // (además del @PreAuthorize de cada endpoint).
+                        .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias", "/api/marcas").hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMINISTRADOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))

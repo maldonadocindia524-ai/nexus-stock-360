@@ -25,6 +25,18 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 | `GET /api/auth/yo` | Autenticado | Datos del usuario del token |
 | `GET /api/usuarios` | ADMINISTRADOR | Lista de cuentas |
 
+## Catálogo (HU-02)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /api/productos?texto=&categoriaId=&marcaId=&pagina=&tamano=` | Personal | Búsqueda sin tildes por nombre o SKU, paginada (máx. 100) |
+| `GET /api/productos/{id}` | Personal | Un producto (desactivados solo para administración) |
+| `POST /api/productos` · `PUT /api/productos/{id}` | ADMINISTRADOR | Crear y editar |
+| `POST /api/productos/{id}/desactivar` · `/activar` | ADMINISTRADOR | Los productos no se borran |
+| `GET` / `POST /api/categorias` y `/api/marcas` | Personal / ADMINISTRADOR | Listar y crear |
+
+«Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
+
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.
 
 - En desarrollo, las cuentas `admin@`, `supervisor@`, `vendedor@`, `bodega@` y `cliente@nexusstock.test` usan la contraseña `Nexus2026!`.
@@ -40,7 +52,7 @@ Las pruebas de integración levantan su propio PostgreSQL 17 temporal con Testco
 
 ## Base de datos
 
-- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V8`).
+- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V9`).
 - Datos de prueba: `src/main/resources/db/datos-prueba`, solo en el perfil `dev` (perfil por defecto en desarrollo).
 - Documentación del modelo: [`documentos/modelo-datos.docx`](../documentos/modelo-datos.docx).
 
@@ -54,6 +66,7 @@ cl.nexusstock.backend
 ├── seguridad/     inicio de sesión, tokens y roles      (Sprint 2)
 ├── auditoria/     registro de acciones relevantes       (Sprint 2)
 ├── catalogo/      productos, categorías y marcas        (Sprint 2)
+├── comun/         errores RFC 9457 compartidos
 ├── inventario/    saldos, movimientos y transferencias  (Sprint 3)
 ├── venta/         POS, pedidos y pagos simulados        (Sprints 4-5)
 └── offline/       cupos, operaciones y sincronización   (Sprints 7-9)
