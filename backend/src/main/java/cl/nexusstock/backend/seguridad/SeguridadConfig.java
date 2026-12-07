@@ -61,6 +61,7 @@ public class SeguridadConfig {
                         // (además del @PreAuthorize de cada endpoint).
                         .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias", "/api/marcas").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.POST, "/api/inventario/**").hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "BODEGUERO")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))

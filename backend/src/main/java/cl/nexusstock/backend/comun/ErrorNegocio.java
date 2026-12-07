@@ -28,6 +28,10 @@ public class ErrorNegocio extends RuntimeException {
         return new ErrorNegocio(HttpStatus.CONFLICT, tipo, "Conflicto con datos existentes", detalle);
     }
 
+    public static ErrorNegocio sinPermiso(String detalle) {
+        return new ErrorNegocio(HttpStatus.FORBIDDEN, "sin-permiso", "Sin permiso", detalle);
+    }
+
     public static ErrorNegocio datoInvalido(String tipo, String detalle) {
         return new ErrorNegocio(HttpStatus.UNPROCESSABLE_CONTENT, tipo, "Datos no válidos", detalle);
     }

@@ -36,6 +36,20 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 | `POST /api/productos/{id}/desactivar` · `/activar` | ADMINISTRADOR | Los productos no se borran |
 | `GET` / `POST /api/categorias` y `/api/marcas` | Personal / ADMINISTRADOR | Listar y crear |
 
+## Inventario (HU-03)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /api/ubicaciones` | Personal | Tienda y bodega |
+| `GET /api/inventario?texto=&ubicacionId=&pagina=&tamano=` | Personal | Stock por producto y ubicación: físico, reservado, cupo offline y disponible |
+| `GET /api/inventario/unidades?productoId=&ubicacionId=` | Personal | Números de serie disponibles |
+| `GET /api/inventario/movimientos?productoId=&ubicacionId=` | Personal | Historial inmutable, del más reciente al más antiguo |
+| `POST /api/inventario/movimientos` | BODEGUERO, SUPERVISOR, ADMINISTRADOR | Recepción (`ENTRADA`) o salida (`SALIDA`); los ajustes (`AJUSTE_POSITIVO` / `AJUSTE_NEGATIVO`) solo SUPERVISOR y ADMINISTRADOR |
+
+- Disponible = físico − reservado − asignado a cupos offline vigentes. Restar stock es una actualización condicional: si no alcanza responde 409, también con operaciones simultáneas.
+- Salidas y ajustes exigen motivo. Cada operación deja su movimiento y su auditoría en la misma transacción.
+- Productos con número de serie: una unidad y un movimiento por serie.
+
 «Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
 
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.
