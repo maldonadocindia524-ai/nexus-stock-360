@@ -62,6 +62,11 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias", "/api/marcas").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.POST, "/api/inventario/**").hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "BODEGUERO")
+                        // Transferencias: cualquier persona del personal confirma la llegada; el resto es de bodega.
+                        .requestMatchers(HttpMethod.POST, "/api/transferencias/*/recibir")
+                                .hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "VENDEDOR", "BODEGUERO")
+                        .requestMatchers(HttpMethod.POST, "/api/transferencias", "/api/transferencias/**")
+                                .hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "BODEGUERO")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))

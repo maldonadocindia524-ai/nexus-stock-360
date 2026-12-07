@@ -18,6 +18,7 @@ const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
   ADMINISTRADOR: [
     { nombre: "Catálogo", descripcion: "Crea, edita y desactiva productos, categorías y marcas.", sprint: "Sprint 2", href: "/panel/catalogo" },
     { nombre: "Inventario", descripcion: "Stock por ubicación, recepciones, salidas y ajustes.", sprint: "Sprint 3", href: "/panel/inventario" },
+    { nombre: "Transferencias", descripcion: "Prepara, envía y recibe reposición entre bodega y tienda.", sprint: "Sprint 3", href: "/panel/transferencias" },
     { nombre: "Reportes", descripcion: "Ventas del día y stock por ubicación.", sprint: "Sprint 4" },
     { nombre: "Auditoría", descripcion: "Operaciones críticas y diferencias.", sprint: "Sprint 6" },
     { nombre: "Cupos offline", descripcion: "Contingencia por dispositivo y producto.", sprint: "Sprint 7" },
@@ -25,6 +26,7 @@ const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
   SUPERVISOR: [
     CATALOGO_CONSULTA,
     { nombre: "Inventario", descripcion: "Stock por ubicación, ajustes e historial de movimientos.", sprint: "Sprint 3", href: "/panel/inventario" },
+    { nombre: "Transferencias", descripcion: "Prepara, envía y recibe reposición entre bodega y tienda.", sprint: "Sprint 3", href: "/panel/transferencias" },
     { nombre: "Reportes", descripcion: "Ventas e inventario.", sprint: "Sprint 4" },
     { nombre: "Auditoría", descripcion: "Operaciones críticas y diferencias.", sprint: "Sprint 6" },
     { nombre: "Conflictos de sincronización", descripcion: "Revisión y cierre de contingencia.", sprint: "Sprint 9" },
@@ -33,11 +35,12 @@ const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
     CATALOGO_CONSULTA,
     { nombre: "Punto de venta", descripcion: "Ventas en el mesón con comprobante interno.", sprint: "Sprint 4" },
     { nombre: "Consulta de stock", descripcion: "Disponibilidad por ubicación.", sprint: "Sprint 3", href: "/panel/inventario" },
+    { nombre: "Recepción de transferencias", descripcion: "Confirma la mercadería que llega a la tienda.", sprint: "Sprint 3", href: "/panel/transferencias" },
   ],
   BODEGUERO: [
     CATALOGO_CONSULTA,
     { nombre: "Inventario", descripcion: "Recepciones y salidas con motivo; stock por ubicación.", sprint: "Sprint 3", href: "/panel/inventario" },
-    { nombre: "Transferencias", descripcion: "De bodega a tienda.", sprint: "Sprint 3" },
+    { nombre: "Transferencias", descripcion: "Prepara y envía reposición de bodega a tienda.", sprint: "Sprint 3", href: "/panel/transferencias" },
   ],
   CLIENTE: [
     { nombre: "Tienda web", descripcion: "Catálogo, carrito y compra.", sprint: "Sprint 5" },

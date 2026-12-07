@@ -107,7 +107,7 @@ class InventarioIntegracionTest {
 
             registrar(bodega(), cantidadJson("SALIDA", C40, TIENDA, 2, "Merma"))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.detail").value("Stock disponible insuficiente en Tienda Central: hay 1 y se pidieron 2."));
+                    .andExpect(jsonPath("$.detail").value("Stock disponible insuficiente de GUI-YAM-C40 en Tienda Central: hay 1 y se pidieron 2."));
             registrar(bodega(), cantidadJson("SALIDA", C40, TIENDA, 1, "Merma"))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.saldo.fisica").value(5))
@@ -230,7 +230,7 @@ class InventarioIntegracionTest {
 
             registrar(bodega(), cantidadJson("SALIDA", C40, TIENDA, 7, "Merma"))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.detail").value("Stock disponible insuficiente en Tienda Central: hay 6 y se pidieron 7."));
+                    .andExpect(jsonPath("$.detail").value("Stock disponible insuficiente de GUI-YAM-C40 en Tienda Central: hay 6 y se pidieron 7."));
 
             assertThat(fisica(C40, TIENDA)).isEqualTo(6);
             assertThat(contarMovimientos()).isEqualTo(movimientosAntes);

@@ -113,7 +113,7 @@ export function Inventario() {
 
   const control =
     "rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30";
-  const columnas = puedeOperar ? 8 : 7;
+  const columnas = puedeOperar ? 9 : 8;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-12">
@@ -181,6 +181,7 @@ export function Inventario() {
             </div>
             <p className="mt-2 text-xs text-slate-600">
               Físico {s.fisica} · Reservado {s.reservada} · Cupo offline {s.asignadaOffline}
+              {s.enTransito > 0 && <span className="font-medium text-sky-800"> · En camino {s.enTransito}</span>}
             </p>
             {puedeOperar && (
               <div className="mt-3 flex gap-2">
@@ -212,6 +213,7 @@ export function Inventario() {
               <th scope="col" className="px-4 py-2 text-right font-medium">Reservado</th>
               <th scope="col" className="px-4 py-2 text-right font-medium">Cupo offline</th>
               <th scope="col" className="px-4 py-2 text-right font-medium">Disponible</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">En camino</th>
               {puedeOperar && <th scope="col" className="px-4 py-2 font-medium"><span className="sr-only">Acciones</span></th>}
             </tr>
           </thead>
@@ -231,6 +233,7 @@ export function Inventario() {
                 <td className="px-4 py-2 text-right font-semibold tabular-nums">
                   <span className={s.disponible === 0 ? "text-red-700" : "text-slate-900"}>{s.disponible}</span>
                 </td>
+                <td className={`px-4 py-2 text-right tabular-nums ${s.enTransito > 0 ? "font-medium text-sky-800" : "text-slate-400"}`}>{s.enTransito}</td>
                 {puedeOperar && (
                   <td className="whitespace-nowrap px-4 py-2 text-right">
                     <button type="button" onClick={() => abrirRegistro({ productoId: s.producto.id, ubicacionId: s.ubicacion.id })}
