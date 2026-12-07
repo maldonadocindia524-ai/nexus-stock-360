@@ -15,6 +15,8 @@ export type Saldo = {
   reservada: number;
   asignadaOffline: number;
   disponible: number;
+  /** Unidades enviadas hacia esta ubicación que aún no se reciben (HU-04). */
+  enTransito: number;
 };
 
 export type Unidad = { id: number; numeroSerie: string; estado: string };

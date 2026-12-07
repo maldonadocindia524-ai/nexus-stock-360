@@ -50,6 +50,21 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 - Salidas y ajustes exigen motivo. Cada operación deja su movimiento y su auditoría en la misma transacción.
 - Productos con número de serie: una unidad y un movimiento por serie.
 
+## Transferencias (HU-04)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /api/transferencias?estado=&pagina=&tamano=` | Personal | Transferencias, de la más reciente a la más antigua |
+| `GET /api/transferencias/{id}` | Personal | Detalle con productos y números de serie |
+| `POST /api/transferencias` | BODEGUERO, SUPERVISOR, ADMINISTRADOR | Prepara una transferencia (no mueve stock) |
+| `POST /api/transferencias/{id}/enviar` | BODEGUERO, SUPERVISOR, ADMINISTRADOR | Saca el stock del origen; queda en tránsito |
+| `POST /api/transferencias/{id}/recibir` | Personal | Ingresa el stock al destino |
+| `POST /api/transferencias/{id}/anular` | BODEGUERO, SUPERVISOR, ADMINISTRADOR | Anula una transferencia preparada |
+
+- Estados: `PREPARADA` → `ENVIADA` → `RECIBIDA`, o `PREPARADA` → `ANULADA`. Cada cambio de estado es condicional: un paso fuera de orden o repetido responde 409.
+- Enviar y recibir usan las mismas operaciones de stock que HU-03 (`OperacionesStock`) y dejan movimientos `TRANSFERENCIA_SALIDA` / `TRANSFERENCIA_ENTRADA` con el código `TRF-000001` como referencia.
+- Lo enviado y aún no recibido aparece como `enTransito` en el saldo del destino y no cuenta como disponible.
+
 «Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
 
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.

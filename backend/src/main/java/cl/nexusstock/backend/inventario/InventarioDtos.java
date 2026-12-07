@@ -48,9 +48,10 @@ public final class InventarioDtos {
      * @param reservada       comprometidas en pedidos web
      * @param asignadaOffline apartadas en cupos offline abiertos de los POS de la ubicación
      * @param disponible      lo que se puede vender o sacar: física − reservada − asignada offline
+     * @param enTransito      enviada hacia esta ubicación por transferencias aún no recibidas (HU-04)
      */
     public record SaldoResponse(Long id, ProductoResumen producto, UbicacionResponse ubicacion, int fisica,
-            int reservada, int asignadaOffline, int disponible) {
+            int reservada, int asignadaOffline, int disponible, int enTransito) {
     }
 
     public record UnidadResponse(Long id, String numeroSerie, String estado) {
