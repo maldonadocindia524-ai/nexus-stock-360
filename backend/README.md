@@ -12,6 +12,7 @@ Requiere PostgreSQL encendido (`docker compose up -d` en la raíz del proyecto).
 
 - API: http://localhost:8090/api/estado
 - Salud: http://localhost:8090/actuator/health
+- Documentación interactiva (solo perfil dev): http://localhost:8090/swagger-ui.html
 
 Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el código.
 
@@ -42,6 +43,16 @@ Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permiso
 - En desarrollo, las cuentas `admin@`, `supervisor@`, `vendedor@`, `bodega@` y `cliente@nexusstock.test` usan la contraseña `Nexus2026!`.
 - En producción la variable `JWT_SECRETO` (32 o más caracteres aleatorios) es obligatoria; ver `.env.example`.
 
+## Documentación de la API (HE-03)
+
+El contrato OpenAPI 3.1 se genera a partir del código, así que siempre coincide con lo que la API hace.
+
+- **Swagger UI:** http://localhost:8090/swagger-ui.html — inicia sesión con `POST /api/auth/login`, copia `tokenAcceso`, pulsa **Authorize** y prueba cualquier endpoint.
+- **Contrato JSON:** http://localhost:8090/v3/api-docs
+- **Copia versionada:** [`documentos/api/openapi.json`](../documentos/api/openapi.json). Para actualizarla: `./mvnw verify` deja la versión nueva en `target/openapi.json`.
+- Solo se publica con el perfil `dev`. En producción `springdoc.api-docs.enabled=false`: ni el contrato ni Swagger UI quedan expuestos.
+- Todos los errores (incluidos 401 y 403) están descritos con el esquema `ProblemDetail` (RFC 9457).
+
 ## Pruebas
 
 ```bash
@@ -66,7 +77,7 @@ cl.nexusstock.backend
 ├── seguridad/     inicio de sesión, tokens y roles      (Sprint 2)
 ├── auditoria/     registro de acciones relevantes       (Sprint 2)
 ├── catalogo/      productos, categorías y marcas        (Sprint 2)
-├── comun/         errores RFC 9457 compartidos
+├── comun/         errores RFC 9457 y documentación OpenAPI
 ├── inventario/    saldos, movimientos y transferencias  (Sprint 3)
 ├── venta/         POS, pedidos y pagos simulados        (Sprints 4-5)
 └── offline/       cupos, operaciones y sincronización   (Sprints 7-9)
