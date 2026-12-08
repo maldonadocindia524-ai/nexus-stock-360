@@ -6,13 +6,26 @@ import { useEffect, useState } from "react";
 
 import { pesos } from "@/lib/catalogo";
 import { fechaHora, type Pagina, type Problema } from "@/lib/inventario";
-import { COLOR_ESTADO_PEDIDO, NOMBRE_ESTADO_PEDIDO, hora, restante, type Pedido } from "@/lib/pedidos";
+import {
+  COLOR_ESTADO_PAGO,
+  COLOR_ESTADO_PEDIDO,
+  NOMBRE_ESTADO_PAGO,
+  NOMBRE_ESTADO_PEDIDO,
+  OPCIONES_SIMULADOR,
+  hora,
+  pagoEnCurso,
+  restante,
+  type Pago,
+  type Pedido,
+  type RespuestaSimulada,
+} from "@/lib/pedidos";
 import { useSesion } from "@/lib/sesion";
 
 /**
- * Pedidos del cliente (HU-05). Un pedido pendiente de pago tiene su stock reservado hasta la hora de
- * vencimiento: se muestra la cuenta regresiva y se puede cancelar. El pago llega con HU-10 y el
- * carrito con HU-07.
+ * Pedidos del cliente (HU-05) y su pago simulado (HU-10). Un pedido pendiente de pago tiene su stock
+ * reservado hasta la hora de vencimiento: se muestra la cuenta regresiva, se puede pagar con el
+ * simulador académico o cancelar. Al aprobarse el pago, el pedido queda pagado y el stock sale del
+ * inventario. El carrito llega con HU-07.
  */
 export function MisPedidos() {
   const { sesion, fetchAutenticado } = useSesion();
@@ -26,6 +39,11 @@ export function MisPedidos() {
   const [ocupado, setOcupado] = useState<number | null>(null);
   // Hora actual para la cuenta regresiva; se toma al recibir los datos y luego cada segundo.
   const [ahora, setAhora] = useState<number | null>(null);
+  // Respuesta elegida en el simulador, por pedido.
+  const [respuestas, setRespuestas] = useState<Record<number, RespuestaSimulada>>({});
+  // Clave de idempotencia del intento en curso, por pedido. Se conserva si se corta la conexión, para
+  // que el reintento no cobre dos veces; se descarta cuando el servidor responde.
+  const [claves, setClaves] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (sesion.estado === "anonimo") router.replace("/ingresar");
@@ -82,6 +100,63 @@ export function MisPedidos() {
     }
   }
 
+  async function pagar(pedido: Pedido) {
+    const respuestaSimulada = respuestas[pedido.id] ?? "APROBAR";
+    const clave = claves[pedido.id] ?? crypto.randomUUID();
+    setClaves((actuales) => ({ ...actuales, [pedido.id]: clave }));
+    setOcupado(pedido.id);
+    setAviso(null);
+    try {
+      const respuesta = await fetchAutenticado("/api/pagos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pedidoId: pedido.id, idempotencyKey: clave, respuesta: respuestaSimulada }),
+      });
+      setClaves((actuales) => sinClave(actuales, pedido.id));
+      if (respuesta.ok) {
+        const pago = (await respuesta.json()) as Pago;
+        setAviso({ texto: mensajePago(pago, pedido), error: pago.estado === "RECHAZADO" });
+      } else {
+        const problema = (await respuesta.json().catch(() => ({}))) as Problema;
+        setAviso({ texto: problema.detail ?? "No se pudo registrar el pago.", error: true });
+      }
+    } catch {
+      setAviso({
+        texto: "Se cortó la conexión con el servidor. Vuelve a presionar «Pagar»: se reintentará el mismo pago, sin cobrar dos veces.",
+        error: true,
+      });
+    } finally {
+      setOcupado(null);
+      setRecargas((n) => n + 1);
+    }
+  }
+
+  async function accionPago(pedido: Pedido, pago: Pago, accion: "aprobar" | "rechazar" | "cancelar") {
+    setOcupado(pedido.id);
+    setAviso(null);
+    try {
+      const respuesta = accion === "cancelar"
+        ? await fetchAutenticado(`/api/pagos/${pago.id}/cancelar`, { method: "POST" })
+        : await fetchAutenticado(`/api/pagos/${pago.id}/resolver`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resultado: accion === "aprobar" ? "APROBADO" : "RECHAZADO" }),
+        });
+      if (respuesta.ok) {
+        const actualizado = (await respuesta.json()) as Pago;
+        setAviso({ texto: mensajePago(actualizado, pedido), error: actualizado.estado === "RECHAZADO" });
+      } else {
+        const problema = (await respuesta.json().catch(() => ({}))) as Problema;
+        setAviso({ texto: problema.detail ?? "No se pudo actualizar el pago.", error: true });
+      }
+    } catch {
+      setAviso({ texto: "No hay conexión con el servidor.", error: true });
+    } finally {
+      setOcupado(null);
+      setRecargas((n) => n + 1);
+    }
+  }
+
   if (sesion.estado !== "autenticado") {
     return <main className="flex flex-1 items-center justify-center p-8 text-slate-500" aria-busy="true">Cargando…</main>;
   }
@@ -109,6 +184,7 @@ export function MisPedidos() {
         {resultado?.contenido.map((p) => {
           const quedan = p.venceEn && ahora !== null ? new Date(p.venceEn).getTime() - ahora : 0;
           const pendiente = p.estado === "PENDIENTE_PAGO";
+          const enCurso = p.pagos.find(pagoEnCurso);
           return (
             <li key={p.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -126,18 +202,54 @@ export function MisPedidos() {
               </div>
 
               {pendiente && (
-                <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2 ${quedan > 0 ? "bg-amber-50" : "bg-slate-100"}`}>
+                <div className={`mt-3 rounded-lg px-3 py-3 ${quedan > 0 || enCurso ? "bg-amber-50" : "bg-slate-100"}`}>
                   <p className="text-sm text-slate-800">
-                    {quedan > 0 ? (
+                    {enCurso ? (
+                      <>Tu pago {enCurso.codigo} está {NOMBRE_ESTADO_PAGO[enCurso.estado].toLowerCase()}: la reserva se mantiene hasta que la pasarela responda.</>
+                    ) : quedan > 0 ? (
                       <>Reservado para ti hasta las {hora(p.venceEn!)}: quedan <strong className="tabular-nums">{restante(quedan)}</strong> para pagar.</>
                     ) : (
                       <>La reserva venció: en unos segundos los productos vuelven a estar disponibles.</>
                     )}
                   </p>
-                  <button type="button" disabled={ocupado === p.id} onClick={() => void cancelar(p)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
-                    Cancelar pedido
-                  </button>
+
+                  {enCurso ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-slate-600">Simular la respuesta de la pasarela:</span>
+                      <button type="button" disabled={ocupado === p.id} onClick={() => void accionPago(p, enCurso, "aprobar")}
+                        className="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+                        Llegó aprobado
+                      </button>
+                      <button type="button" disabled={ocupado === p.id} onClick={() => void accionPago(p, enCurso, "rechazar")}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                        Llegó rechazado
+                      </button>
+                      <button type="button" disabled={ocupado === p.id} onClick={() => void accionPago(p, enCurso, "cancelar")}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                        Cancelar este pago
+                      </button>
+                    </div>
+                  ) : quedan > 0 && (
+                    <div className="mt-3 flex flex-wrap items-end gap-2">
+                      <label className="flex min-w-0 flex-col text-xs font-medium text-slate-600">
+                        Respuesta simulada de la pasarela
+                        <select value={respuestas[p.id] ?? "APROBAR"} disabled={ocupado === p.id}
+                          onChange={(e) => setRespuestas((actuales) => ({ ...actuales, [p.id]: e.target.value as RespuestaSimulada }))}
+                          className="mt-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900">
+                          {OPCIONES_SIMULADOR.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                        </select>
+                      </label>
+                      <button type="button" disabled={ocupado === p.id} onClick={() => void pagar(p)}
+                        className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+                        {claves[p.id] ? "Reintentar pago" : `Pagar ${pesos(p.total)}`}
+                      </button>
+                      <button type="button" disabled={ocupado === p.id} onClick={() => void cancelar(p)}
+                        className="ml-auto rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                        Cancelar pedido
+                      </button>
+                    </div>
+                  )}
+                  <p className="mt-2 text-xs text-slate-500">Simulador académico: no se cobra dinero real ni se conecta a una pasarela.</p>
                 </div>
               )}
 
@@ -157,6 +269,22 @@ export function MisPedidos() {
                   </li>
                 ))}
               </ul>
+
+              {p.pagos.length > 0 && (
+                <div className="mt-2 border-t border-slate-100 pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pagos</p>
+                  <ul className="mt-1 space-y-1 text-sm" aria-label={`Pagos de ${p.codigo}`}>
+                    {p.pagos.map((pago) => (
+                      <li key={pago.id} className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-slate-800">{pago.codigo}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COLOR_ESTADO_PAGO[pago.estado]}`}>{NOMBRE_ESTADO_PAGO[pago.estado]}</span>
+                        <span className="text-xs text-slate-500">{fechaHora(pago.creadoEn)}</span>
+                        <span className="ml-auto tabular-nums text-slate-700">{pesos(pago.monto)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}
@@ -179,4 +307,26 @@ export function MisPedidos() {
       )}
     </main>
   );
+}
+
+/** Qué significa para el cliente el estado en que quedó un pago. */
+function mensajePago(pago: Pago, pedido: Pedido): string {
+  switch (pago.estado) {
+    case "APROBADO":
+      return `Pago ${pago.codigo} aprobado: el pedido ${pedido.codigo} quedó pagado.`;
+    case "RECHAZADO":
+      return `El pago ${pago.codigo} fue rechazado. Tu reserva sigue vigente: puedes intentarlo de nuevo.`;
+    case "PENDIENTE":
+      return `El pago ${pago.codigo} quedó pendiente: la pasarela confirmará después.`;
+    case "POR_VERIFICAR":
+      return `La pasarela no respondió: el pago ${pago.codigo} queda por verificar y no se cobrará dos veces.`;
+    case "CANCELADO":
+      return `El pago ${pago.codigo} se canceló. Puedes pagar de nuevo mientras la reserva esté vigente.`;
+  }
+}
+
+function sinClave(claves: Record<number, string>, pedidoId: number): Record<number, string> {
+  const resto = { ...claves };
+  delete resto[pedidoId];
+  return resto;
 }
