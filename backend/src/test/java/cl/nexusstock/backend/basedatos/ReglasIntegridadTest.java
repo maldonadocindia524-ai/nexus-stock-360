@@ -28,7 +28,7 @@ import cl.nexusstock.backend.TestcontainersConfiguration;
 class ReglasIntegridadTest {
 
     private static final int TABLAS_DEL_MODELO = 25; // 23 del informe (13.3) + token_renovacion (HU-01) + detalle_pedido (HU-05)
-    private static final int MIGRACIONES_DEL_ESQUEMA = 10;
+    private static final int MIGRACIONES_DEL_ESQUEMA = 11;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -155,6 +155,22 @@ class ReglasIntegridadTest {
             jdbc.update(vender, crearVentaPos(), unidad);
 
             assertRechaza(vender, crearVentaPos(), unidad);
+        }
+
+        @Test
+        void una_venta_anulada_devuelve_su_numero_de_serie() {
+            long unidad = id("select unidad_id from unidad_serializada limit 1");
+            long anulada = crearVentaPos();
+            jdbc.update("""
+                    insert into detalle_venta (venta_id, producto_id, unidad_id, cantidad, precio_unitario)
+                    select ?, producto_id, unidad_id, 1, 1000 from unidad_serializada where unidad_id = ?
+                    """, anulada, unidad);
+            jdbc.update("update detalle_venta set vigente = false where venta_id = ?", anulada);
+
+            assertThat(jdbc.update("""
+                    insert into detalle_venta (venta_id, producto_id, unidad_id, cantidad, precio_unitario)
+                    select ?, producto_id, unidad_id, 1, 1000 from unidad_serializada where unidad_id = ?
+                    """, crearVentaPos(), unidad)).isEqualTo(1);
         }
 
         @Test

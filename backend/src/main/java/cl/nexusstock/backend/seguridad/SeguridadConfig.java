@@ -69,6 +69,8 @@ public class SeguridadConfig {
                                 .hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "BODEGUERO")
                         // Pedidos web (HU-05): solo un cliente compra o cancela.
                         .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/**").hasRole("CLIENTE")
+                        // Venta presencial (HU-09): vende y anula quien atiende el mesón.
+                        .requestMatchers(HttpMethod.POST, "/api/ventas", "/api/ventas/**").hasAnyRole("ADMINISTRADOR", "SUPERVISOR", "VENDEDOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeRoles()))

@@ -92,6 +92,20 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 - Solo un pago pendiente o por verificar a la vez por pedido (409). No se paga un pedido vencido, cancelado o ya pagado (409).
 - Al aprobarse, en la misma transacción: pedido `PAGADO`, reservas `CONFIRMADA`, venta web (`VTA-000001`) con su detalle, stock físico y reservado descontados, unidades `VENDIDA`, movimiento `VENTA` y auditoría. `GET /api/pedidos/{id}` incluye los pagos del pedido.
 
+## Venta presencial en el POS (HU-09)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /api/pos/dispositivos` | Personal | Puntos de venta activos y su ubicación |
+| `POST /api/ventas` | ADMINISTRADOR, SUPERVISOR, VENDEDOR | Venta pendiente de pago que aparta su stock en la ubicación del POS (201) |
+| `GET /api/ventas?dispositivoId=&pagina=&tamano=` | Personal | Ventas, de la más reciente a la más antigua |
+| `GET /api/ventas/{id}` | Personal | Comprobante interno: fecha, vendedor, POS, productos, números de serie, total y pagos |
+| `POST /api/ventas/{id}/anular` | ADMINISTRADOR, SUPERVISOR, VENDEDOR | Anula una venta pendiente sin pago en curso y devuelve su stock |
+
+- Apartar usa la misma actualización condicional que la reserva web: el POS y la tienda web no pueden vender ambos la última unidad. Si un producto no alcanza, no se aparta nada (409). En productos serializados se indican los `numerosSerie` de las unidades entregadas (quedan `RESERVADA`).
+- Se cobra con `POST /api/pagos` indicando `ventaId` (solo el personal). Al aprobarse: venta `CONFIRMADA`, stock físico y apartado descontados, unidades `VENDIDA`, movimiento `VENTA` con el código `VTA` y auditoría.
+- Al anular, las líneas quedan con `vigente = false` (migración V11): se conservan como historial y el número de serie se puede vender de nuevo.
+
 «Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
 
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.
@@ -119,7 +133,7 @@ Las pruebas de integración levantan su propio PostgreSQL 17 temporal con Testco
 
 ## Base de datos
 
-- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V10`).
+- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V11`).
 - Datos de prueba: `src/main/resources/db/datos-prueba`, solo en el perfil `dev` (perfil por defecto en desarrollo).
 - Documentación del modelo: [`documentos/modelo-datos.docx`](../documentos/modelo-datos.docx).
 

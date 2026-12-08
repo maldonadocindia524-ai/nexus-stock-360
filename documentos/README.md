@@ -20,4 +20,4 @@ Evidencia del trabajo con Scrum y documentación técnica de NEXUS STOCK 360. Lo
 | [Sprint 1](sprints/sprint-01.docx) | Modelo de datos y base | Terminado (8 de 8 puntos; hito H2 validado con las pruebas del esquema) |
 | [Sprint 2](sprints/sprint-02.docx) | API segura y catálogo | Terminado (13 de 13 puntos: HU-01, HU-02 y HE-03) |
 | [Sprint 3](sprints/sprint-03.docx) | Inventario trazable | Terminado (21 de 21 puntos: HU-03, HU-04 y HU-05) |
-| [Sprint 4](sprints/sprint-04.docx) | Venta en tienda (MVP) | En curso (HU-10 lista; HU-09 y HU-21 pendientes) |
+| [Sprint 4](sprints/sprint-04.docx) | Venta en tienda (MVP) | En curso (HU-10 y HU-09 listas; HU-21 pendiente) |
