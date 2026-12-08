@@ -284,7 +284,9 @@ public class PedidoService {
                 })
                 .list();
         java.time.Instant venceEn = reservas.stream().map(Reserva::venceEn).max(Comparator.naturalOrder()).orElse(null);
-        return new PedidoResponse(id, codigo(id), c.estado(), c.cliente(), c.total(), c.creadoEn(), venceEn, lineas);
+        List<PagoDtos.PagoResponse> pagos = jdbc.sql(PagoService.SELECT + " where pedido_id = ? order by creado_en desc, pago_id desc")
+                .param(id).query((rs, n) -> PagoService.desde(rs)).list();
+        return new PedidoResponse(id, codigo(id), c.estado(), c.cliente(), c.total(), c.creadoEn(), venceEn, lineas, pagos);
     }
 
     private static LineaPedidoResponse linea(ResultSet rs, List<ReservaResponse> reservas) throws SQLException {

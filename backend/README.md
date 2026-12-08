@@ -78,6 +78,20 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 - La reserva dura `nexus.reservas.duracion` (15 min). `LiberadorReservas` revisa cada `nexus.reservas.revision` (30 s) y libera las vencidas, salvo pedidos con un pago aprobado, pendiente o por verificar. Se apaga con `nexus.reservas.liberacion-automatica=false`.
 - El precio se copia al pedido (`detalle_pedido`, migración V10). Reservar no deja movimiento de inventario: la venta lo registra al confirmar el pago (HU-10).
 
+## Pagos simulados (HU-10)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `POST /api/pagos` | CLIENTE (sus pedidos); personal (ventas, HU-09) | Registra un intento con su `idempotencyKey` y la respuesta simulada: 201 si es nuevo, 200 si la clave ya se usó para lo mismo |
+| `GET /api/pagos/{id}` | CLIENTE (los propios) y personal | Estado de un intento |
+| `POST /api/pagos/{id}/resolver` | Quien puede pagar ese pedido o venta | Resuelve un pago pendiente o por verificar como `APROBADO` o `RECHAZADO` |
+| `POST /api/pagos/{id}/cancelar` | Quien puede pagar ese pedido o venta | Cancela un pago pendiente o por verificar |
+
+- Simulador académico: no recibe datos de tarjeta ni se conecta a una pasarela. `respuesta` es `APROBAR`, `RECHAZAR`, `PENDIENTE` o `SIN_RESPUESTA` (queda `POR_VERIFICAR`).
+- **Idempotencia:** la misma clave para el mismo pedido devuelve el intento ya registrado, sin cobrar de nuevo; para otro pedido responde 409. Antes de mirar la clave se bloquea el pedido (`FOR UPDATE`), así dos pagos simultáneos se ordenan y solo uno se aprueba.
+- Solo un pago pendiente o por verificar a la vez por pedido (409). No se paga un pedido vencido, cancelado o ya pagado (409).
+- Al aprobarse, en la misma transacción: pedido `PAGADO`, reservas `CONFIRMADA`, venta web (`VTA-000001`) con su detalle, stock físico y reservado descontados, unidades `VENDIDA`, movimiento `VENTA` y auditoría. `GET /api/pedidos/{id}` incluye los pagos del pedido.
+
 «Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
 
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.

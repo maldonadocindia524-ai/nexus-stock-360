@@ -113,6 +113,22 @@ class OperacionesStock {
     }
 
     /**
+     * Convierte lo reservado en venta (HU-10): el stock sale de verdad. Baja lo físico y lo reservado a la
+     * vez, así el disponible no cambia (ya estaba descontado al reservar).
+     */
+    void consumirReserva(Long productoId, Long ubicacionId, int cantidad) {
+        int actualizados = jdbc.sql("""
+                update inventario
+                   set cantidad_fisica = cantidad_fisica - :cantidad,
+                       cantidad_reservada = cantidad_reservada - :cantidad, actualizado_en = now()
+                 where producto_id = :producto and ubicacion_id = :ubicacion and cantidad_reservada >= :cantidad
+                """).param("cantidad", cantidad).param("producto", productoId).param("ubicacion", ubicacionId).update();
+        if (actualizados == 0) {
+            throw new IllegalStateException("La reserva de " + productoId + " en " + ubicacionId + " no cuadra con el saldo.");
+        }
+    }
+
+    /**
      * Bloquea hasta {@code cantidad} unidades disponibles cualesquiera de un producto en una ubicación.
      * Las que otra transacción ya tiene bloqueadas se saltan (SKIP LOCKED): así dos compras simultáneas
      * no esperan por la misma unidad, cada una toma otra o se queda sin unidades.

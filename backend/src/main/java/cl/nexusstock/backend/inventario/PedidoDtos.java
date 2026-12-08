@@ -56,8 +56,9 @@ public final class PedidoDtos {
 
     /**
      * @param venceEn hasta cuándo se mantiene la reserva si el pedido no se paga
+     * @param pagos   intentos de pago simulados (HU-10), del más reciente al más antiguo
      */
     public record PedidoResponse(Long id, String codigo, EstadoPedido estado, String cliente, BigDecimal total,
-            Instant creadoEn, Instant venceEn, List<LineaPedidoResponse> lineas) {
+            Instant creadoEn, Instant venceEn, List<LineaPedidoResponse> lineas, List<PagoDtos.PagoResponse> pagos) {
     }
 }
