@@ -65,6 +65,19 @@ Las credenciales se leen del archivo `.env` de la raíz; no se escriben en el c�
 - Enviar y recibir usan las mismas operaciones de stock que HU-03 (`OperacionesStock`) y dejan movimientos `TRANSFERENCIA_SALIDA` / `TRANSFERENCIA_ENTRADA` con el código `TRF-000001` como referencia.
 - Lo enviado y aún no recibido aparece como `enTransito` en el saldo del destino y no cuenta como disponible.
 
+## Pedidos web con reserva (HU-05)
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `POST /api/pedidos` | CLIENTE | Crea el pedido y reserva su stock (201) |
+| `GET /api/pedidos/mios` | CLIENTE | Pedidos propios, del más reciente al más antiguo |
+| `GET /api/pedidos/{id}` | CLIENTE (los propios) y personal | Detalle con precio, reservas y vencimiento |
+| `POST /api/pedidos/{id}/cancelar` | CLIENTE | Cancela un pedido pendiente de pago y libera su stock |
+
+- Cada producto se reserva completo en una ubicación (bodega primero, después tienda) con una actualización condicional: dos compras de la última unidad no pueden ganar ambas. Si un producto no alcanza, no se reserva nada (409).
+- La reserva dura `nexus.reservas.duracion` (15 min). `LiberadorReservas` revisa cada `nexus.reservas.revision` (30 s) y libera las vencidas, salvo pedidos con un pago aprobado, pendiente o por verificar. Se apaga con `nexus.reservas.liberacion-automatica=false`.
+- El precio se copia al pedido (`detalle_pedido`, migración V10). Reservar no deja movimiento de inventario: la venta lo registra al confirmar el pago (HU-10).
+
 «Personal» = ADMINISTRADOR, SUPERVISOR, VENDEDOR y BODEGUERO.
 
 Todo lo demás requiere la cabecera `Authorization: Bearer <token>`. Los permisos por rol se declaran con `@PreAuthorize` en cada endpoint.
@@ -92,7 +105,7 @@ Las pruebas de integración levantan su propio PostgreSQL 17 temporal con Testco
 
 ## Base de datos
 
-- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V9`).
+- Esquema: migraciones por módulo en `src/main/resources/db/migration` (`V1` a `V10`).
 - Datos de prueba: `src/main/resources/db/datos-prueba`, solo en el perfil `dev` (perfil por defecto en desarrollo).
 - Documentación del modelo: [`documentos/modelo-datos.docx`](../documentos/modelo-datos.docx).
 

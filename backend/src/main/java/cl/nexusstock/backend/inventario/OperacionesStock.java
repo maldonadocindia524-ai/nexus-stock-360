@@ -87,6 +87,54 @@ class OperacionesStock {
         }
     }
 
+    /**
+     * Aparta stock para un pedido web (HU-05) solo si el disponible alcanza: misma actualización
+     * condicional que {@link #restar}, pero sube lo reservado en vez de bajar lo físico.
+     *
+     * @return {@code false} si en esa ubicación no alcanza (no cambia nada)
+     */
+    boolean reservar(Long productoId, Long ubicacionId, int cantidad) {
+        return jdbc.sql("""
+                update inventario i
+                   set cantidad_reservada = i.cantidad_reservada + :cantidad, actualizado_en = now()
+                 where i.producto_id = :producto and i.ubicacion_id = :ubicacion
+                   and i.cantidad_fisica - i.cantidad_reservada - %s >= :cantidad
+                """.formatted(ASIGNADA_OFFLINE))
+                .param("cantidad", cantidad).param("producto", productoId).param("ubicacion", ubicacionId)
+                .update() == 1;
+    }
+
+    /** Devuelve al disponible lo que una reserva tenía apartado. */
+    void liberarReserva(Long productoId, Long ubicacionId, int cantidad) {
+        jdbc.sql("""
+                update inventario set cantidad_reservada = cantidad_reservada - ?, actualizado_en = now()
+                 where producto_id = ? and ubicacion_id = ?
+                """).params(cantidad, productoId, ubicacionId).update();
+    }
+
+    /**
+     * Bloquea hasta {@code cantidad} unidades disponibles cualesquiera de un producto en una ubicación.
+     * Las que otra transacción ya tiene bloqueadas se saltan (SKIP LOCKED): así dos compras simultáneas
+     * no esperan por la misma unidad, cada una toma otra o se queda sin unidades.
+     */
+    List<Long> bloquearUnidadesLibres(Long productoId, Long ubicacionId, int cantidad) {
+        return jdbc.sql("""
+                select unidad_id from unidad_serializada
+                 where producto_id = ? and ubicacion_id = ? and estado = 'DISPONIBLE'
+                 order by unidad_id
+                 limit ?
+                 for update skip locked
+                """).params(productoId, ubicacionId, cantidad).query(Long.class).list();
+    }
+
+    /** Ubicaciones de donde se reserva una compra web: primero bodega, después tienda. */
+    List<UbicacionResponse> ubicacionesParaVentaWeb() {
+        return jdbc.sql("""
+                select ubicacion_id, nombre, tipo from ubicacion
+                 order by case tipo when 'BODEGA' then 0 else 1 end, ubicacion_id
+                """).query((rs, n) -> new UbicacionResponse(rs.getLong(1), rs.getString(2), rs.getString(3))).list();
+    }
+
     /** Disponible actual (0 si el producto no tiene saldo en esa ubicación). */
     int disponible(Long productoId, Long ubicacionId) {
         return saldoOpcional(productoId, ubicacionId).map(SaldoResponse::disponible).orElse(0);

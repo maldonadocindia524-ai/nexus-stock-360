@@ -44,7 +44,7 @@ const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
   ],
   CLIENTE: [
     { nombre: "Tienda web", descripcion: "Catálogo, carrito y compra.", sprint: "Sprint 5" },
-    { nombre: "Mis pedidos", descripcion: "Estado de tus compras.", sprint: "Sprint 5" },
+    { nombre: "Mis pedidos", descripcion: "Tus compras y el tiempo que queda de cada reserva.", sprint: "Sprint 3", href: "/panel/pedidos" },
   ],
 };
 
