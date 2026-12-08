@@ -78,14 +78,79 @@ class Ventas {
         return ventaId;
     }
 
-    /** Venta del POS (HU-09). */
+    /**
+     * Bloquea (FOR UPDATE) una venta del POS para cobrarla (HU-09). Solo el personal cobra ventas
+     * presenciales; para un cliente no existe. Una venta web se paga a través de su pedido.
+     */
     PagoService.Cobro bloquearVentaParaCobro(Long ventaId, boolean esPersonal) {
-        throw ErrorNegocio.datoInvalido("venta-pos-no-disponible", "Las ventas del POS llegan con HU-09.");
+        record Fila(String canal, String estado, BigDecimal total) {
+        }
+        Fila fila = jdbc.sql("select canal, estado, total from venta where venta_id = ? for update").param(ventaId)
+                .query((rs, n) -> new Fila(rs.getString(1), rs.getString(2), rs.getBigDecimal(3))).optional()
+                .filter(f -> esPersonal)
+                .orElseThrow(() -> ErrorNegocio.noEncontrado("una venta", ventaId));
+        if (!"POS".equals(fila.canal())) {
+            throw ErrorNegocio.conflicto("venta-no-pagable", "La venta " + codigo(ventaId)
+                    + " es de la tienda web: se paga a través de su pedido.");
+        }
+        return new CobroVenta(ventaId, fila.total(), fila.estado());
     }
 
-    /** Venta del POS (HU-09). */
+    private record CobroVenta(Long ventaId, BigDecimal monto, String estado) implements PagoService.Cobro {
+        @Override
+        public Long pedidoId() {
+            return null;
+        }
+
+        @Override
+        public String descripcion() {
+            return codigo(ventaId);
+        }
+
+        @Override
+        public void validarPagable() {
+            if (!"PENDIENTE_PAGO".equals(estado)) {
+                throw ErrorNegocio.conflicto("venta-no-pagable", "La venta " + descripcion() + " está "
+                        + VentaService.nombreEstado(VentaDtos.EstadoVenta.valueOf(estado)) + ": solo se cobra una venta pendiente de pago.");
+            }
+        }
+    }
+
+    /**
+     * Venta del POS pagada (HU-09): pasa a CONFIRMADA y el stock apartado sale de verdad de la ubicación
+     * del POS (movimiento VENTA); las unidades serializadas quedan vendidas. Condicional: se confirma una vez.
+     *
+     * @return id de la venta
+     */
     Long confirmarVentaPos(Long ventaId, Long usuarioId) {
-        throw ErrorNegocio.datoInvalido("venta-pos-no-disponible", "Las ventas del POS llegan con HU-09.");
+        int actualizados = jdbc.sql("update venta set estado = 'CONFIRMADA' where venta_id = ? and estado = 'PENDIENTE_PAGO'")
+                .param(ventaId).update();
+        if (actualizados == 0) {
+            throw ErrorNegocio.conflicto("venta-no-pagable", "La venta " + codigo(ventaId) + " ya no está pendiente de pago.");
+        }
+        record Linea(Long producto, Long ubicacion, Long unidad, int cantidad) {
+        }
+        List<Linea> lineas = jdbc.sql("""
+                select d.producto_id, p.ubicacion_id, d.unidad_id, d.cantidad
+                  from detalle_venta d
+                  join venta v on v.venta_id = d.venta_id
+                  join dispositivo_pos p on p.dispositivo_id = v.dispositivo_id
+                 where d.venta_id = ? and d.vigente
+                 order by d.producto_id, d.detalle_id
+                """).param(ventaId)
+                .query((rs, n) -> new Linea(rs.getLong(1), rs.getLong(2), (Long) rs.getObject(3), rs.getInt(4))).list();
+        String codigo = codigo(ventaId);
+        for (Linea l : lineas) {
+            stock.consumirReserva(l.producto(), l.ubicacion(), l.cantidad());
+            if (l.unidad() != null) {
+                stock.cambiarUnidades(List.of(l.unidad()), "VENDIDA", l.ubicacion());
+            }
+            stock.movimiento(l.producto(), l.ubicacion(), l.unidad(), "VENTA", l.cantidad(), null, codigo, usuarioId);
+        }
+        BigDecimal total = jdbc.sql("select total from venta where venta_id = ?").param(ventaId).query(BigDecimal.class).single();
+        auditoria.registrar(usuarioId, "VENTA_CONFIRMADA", "venta", ventaId.toString(), Map.of(
+                "canal", "POS", "total", total.toPlainString()));
+        return ventaId;
     }
 
     /** Número del comprobante interno: VTA-000012. */
